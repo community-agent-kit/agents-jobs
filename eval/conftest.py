@@ -19,7 +19,7 @@ NO_KEY = {
 }
 
 
-_OFFLINE_WEB_TEST_FILES = {"test_web_agents.py", "test_manager_agent.py", "test_guard_reset.py", "test_versions.py"}
+_OFFLINE_WEB_TEST_FILES = {"test_web_agents.py", "test_manager_agent.py", "test_guard_reset.py", "test_versions.py", "test_manager_metric.py"}
 
 
 def _only_web_agents_tests(config: pytest.Config) -> bool:

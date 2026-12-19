@@ -8,3 +8,7 @@ __pycache__/
 kit.env
 .env
 .tmp-*/
+
+# журналы и результаты прогонов ADK (README.md в results/adk — в репозитории)
+results/adk/*.log
+results/adk/web-*.json

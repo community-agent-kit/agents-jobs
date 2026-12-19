@@ -9,7 +9,7 @@
       "code_config": {
         "name": "manager_agent.metric.role_order_match"
       },
-      "description": "Ожидаемые роли вызваны в нужном порядке (допустим цикл доработки), запрещённых вызовов нет: при тревоге executor и reviewer не вызываются."
+      "description": "Путь ролей строго по ДИ менеджера (analyst → executor → reviewer, до 3 кругов доработки → auditor; при тревоге analyst → auditor), вердикт — из ответа auditor, признак результата — из ответа executor."
     }
   }
 }

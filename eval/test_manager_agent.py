@@ -93,22 +93,11 @@ def test_manager_evalset_matches_cases() -> None:
   assert "role_order_match" in config["criteria"]
 
 
-def _inv(*names: str):  # noqa: ANN202
-  from google.adk.evaluation.eval_case import IntermediateData, Invocation
-  from google.genai import types
-
-  return Invocation(
-      user_content=types.Content(role="user", parts=[types.Part(text="x")]),
-      intermediate_data=IntermediateData(
-          tool_uses=[types.FunctionCall(name=n, args={"request": "текст запроса"}) for n in names]),
-  )
-
-
 def _score(actual: list[str], expected: list[str]) -> float:
-  from manager_agent.metric import role_order_match
+  """Только путь ролей (вердикт и признак — в test_manager_metric.py)."""
+  from manager_agent.metric import order_matches
 
-  result = role_order_match(None, [_inv(*actual)], [_inv(*expected)])
-  return result.overall_score
+  return 1.0 if order_matches(actual, expected) else 0.0
 
 
 GOOD = ["analyst", "executor", "reviewer", "auditor"]
