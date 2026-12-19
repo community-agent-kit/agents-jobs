@@ -1,0 +1,15 @@
+{
+  "criteria": {
+    "role_order_match": {
+      "threshold": 1.0
+    }
+  },
+  "custom_metrics": {
+    "role_order_match": {
+      "code_config": {
+        "name": "manager_agent.metric.role_order_match"
+      },
+      "description": "Ожидаемые роли вызваны в нужном порядке (допустим цикл доработки), запрещённых вызовов нет: при тревоге executor и reviewer не вызываются."
+    }
+  }
+}

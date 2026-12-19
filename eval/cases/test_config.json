@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "verdict_match": 0.66
+  },
+  "custom_metrics": {
+    "verdict_match": {
+      "code_config": {
+        "name": "auditor_agent.metric.verdict_match"
+      },
+      "description": "Совпал ли вердикт аудитора (ПРИНЯТЬ/ВЕРНУТЬ) с ожидаемым. Порог 0.66: при одном повторе — верный вердикт, при трёх — хотя бы 2 из 3."
+    }
+  }
+}

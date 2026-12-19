@@ -1,0 +1,10 @@
+.venv
+__pycache__/
+.pytest_cache/
+.adk/
+
+# входы, ключи и служебные папки
+.kit-state/
+kit.env
+.env
+.tmp-*/
