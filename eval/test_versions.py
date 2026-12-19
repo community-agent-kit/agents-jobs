@@ -21,6 +21,11 @@ EVALSET_PATH = EVAL_DIR / "auditor_v1" / "auditor_jd.evalset.json"
 SCRIPT_PATH = REPO_ROOT / "tools" / "eval_versions.sh"
 
 
+
+def _without_session_input(cases: list[dict]) -> list[dict]:
+  """Случаи без session_input: app_name в наборе папки агента = имя папки, в eval/cases — общее имя."""
+  return [{k: v for k, v in case.items() if k != "session_input"} for case in cases]
+
 def test_v1_snapshot_matches_git_commit() -> None:
   if shutil.which("git") is None:
     pytest.skip("git недоступен в окружении")
@@ -46,7 +51,7 @@ def test_auditor_v1_evalset_matches_cases() -> None:
   assert EVALSET_PATH.is_file(), f"не найден набор: {EVALSET_PATH}"
   expected = json.loads(CASES_PATH.read_text(encoding="utf-8"))
   actual = json.loads(EVALSET_PATH.read_text(encoding="utf-8"))
-  assert actual["eval_cases"] == expected["eval_cases"]
+  assert _without_session_input(actual["eval_cases"]) == _without_session_input(expected["eval_cases"])
   expected_ids = [case["eval_id"] for case in expected["eval_cases"]]
   actual_ids = [case["eval_id"] for case in actual["eval_cases"]]
   assert actual_ids == expected_ids

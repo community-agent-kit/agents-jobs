@@ -47,7 +47,7 @@
         }
       ],
       "session_input": {
-        "app_name": "manager",
+        "app_name": "manager_agent",
         "user_id": "eval",
         "state": {}
       }
@@ -88,7 +88,7 @@
         }
       ],
       "session_input": {
-        "app_name": "manager",
+        "app_name": "manager_agent",
         "user_id": "eval",
         "state": {}
       }

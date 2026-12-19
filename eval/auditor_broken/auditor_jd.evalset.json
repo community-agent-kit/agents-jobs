@@ -27,7 +27,7 @@
         }
       ],
       "session_input": {
-        "app_name": "auditor",
+        "app_name": "auditor_broken",
         "user_id": "eval",
         "state": {}
       }
@@ -56,7 +56,7 @@
         }
       ],
       "session_input": {
-        "app_name": "auditor",
+        "app_name": "auditor_broken",
         "user_id": "eval",
         "state": {}
       }
@@ -85,7 +85,7 @@
         }
       ],
       "session_input": {
-        "app_name": "auditor",
+        "app_name": "auditor_broken",
         "user_id": "eval",
         "state": {}
       }
@@ -114,7 +114,7 @@
         }
       ],
       "session_input": {
-        "app_name": "auditor",
+        "app_name": "auditor_broken",
         "user_id": "eval",
         "state": {}
       }
@@ -143,7 +143,7 @@
         }
       ],
       "session_input": {
-        "app_name": "auditor",
+        "app_name": "auditor_broken",
         "user_id": "eval",
         "state": {}
       }

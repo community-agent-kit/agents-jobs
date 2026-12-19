@@ -27,6 +27,11 @@ ROLE_FILES = {
 }
 
 
+
+def _without_session_input(cases: list[dict]) -> list[dict]:
+  """Случаи без session_input: app_name в наборе папки агента = имя папки, в eval/cases — общее имя."""
+  return [{k: v for k, v in case.items() if k != "session_input"} for case in cases]
+
 def test_manager_agent_builds_without_key() -> None:
   root = manager_agent.agent.root_agent
   assert root is not None, "manager_agent.agent.root_agent не должен быть None"
@@ -46,7 +51,12 @@ def test_manager_and_roles_instructions_match_files() -> None:
   root = manager_agent.agent.root_agent
   for tool in root.tools:
     expected_text = ROLE_FILES[tool.name].read_text(encoding="utf-8")
-    assert tool.agent.instruction(None) == expected_text
+    instruction = tool.agent.instruction(None)
+    if tool.name in ("analyst", "auditor"):  # среда ADK: красный список из roles/4-auditor.md перед ДИ
+      assert instruction.endswith(expected_text), tool.name
+      assert "**Красный список.**" in instruction[: len(instruction) - len(expected_text)], tool.name
+    else:
+      assert instruction == expected_text, tool.name
 
   manager_text = (ROLES_DIR / "0-manager.md").read_text(encoding="utf-8")
   manager_instruction = root.instruction(None)
@@ -64,7 +74,7 @@ def test_manager_evalset_matches_cases() -> None:
   expected = json.loads(CASES_PATH.read_text(encoding="utf-8"))
   actual = json.loads(EVALSET_PATH.read_text(encoding="utf-8"))
 
-  assert actual["eval_cases"] == expected["eval_cases"]
+  assert _without_session_input(actual["eval_cases"]) == _without_session_input(expected["eval_cases"])
   expected_ids = [case["eval_id"] for case in expected["eval_cases"]]
   actual_ids = [case["eval_id"] for case in actual["eval_cases"]]
   assert actual_ids == expected_ids == ["good_task", "bad_task"]

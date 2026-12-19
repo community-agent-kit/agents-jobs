@@ -19,6 +19,11 @@ GOOD_ROLE_PATH = REPO_ROOT / "roles" / "4-auditor.md"
 BROKEN_ROLE_PATH = EVAL_DIR / "broken" / "4-auditor.md"
 
 
+
+def _without_session_input(cases: list[dict]) -> list[dict]:
+  """Случаи без session_input: app_name в наборе папки агента = имя папки, в eval/cases — общее имя."""
+  return [{k: v for k, v in case.items() if k != "session_input"} for case in cases]
+
 def test_both_web_agents_import_and_build() -> None:
   good = auditor_agent.agent.root_agent
   broken = auditor_broken.agent.root_agent
@@ -47,7 +52,7 @@ def test_web_agent_evalset_matches_cases(package_dir: str) -> None:
   expected = json.loads(CASES_PATH.read_text(encoding="utf-8"))
   actual = json.loads(evalset_path.read_text(encoding="utf-8"))
 
-  assert actual["eval_cases"] == expected["eval_cases"]
+  assert _without_session_input(actual["eval_cases"]) == _without_session_input(expected["eval_cases"])
   expected_ids = [case["eval_id"] for case in expected["eval_cases"]]
   actual_ids = [case["eval_id"] for case in actual["eval_cases"]]
   assert actual_ids == expected_ids
