@@ -95,12 +95,12 @@ def test_invocation_events_form_is_read() -> None:
 # --------------------------------------------------------------- путь ролей
 
 @pytest.mark.parametrize(("names", "reason"), [
-    (["analyst", "executor", "executor", "reviewer", "auditor"], "лишний или переставленный"),  # лишний executor
-    (["analyst", "analyst", "executor", "reviewer", "auditor"], "повторный вызов analyst"),
+    (["analyst", "executor", "reviewer", "executor", "executor", "auditor"], "лишний или переставленный"),
+    (["analyst", "executor", "reviewer", "analyst", "auditor"], "повторный вызов analyst"),
     (["analyst", "reviewer", "executor", "auditor"], "лишний или переставленный"),  # переставлен
     (["executor", "analyst", "reviewer", "auditor"], "первым вызван executor"),
     (["analyst", "executor", "reviewer", "auditor", "executor"], "вызов после auditor"),
-    (["analyst", "executor", "reviewer", "auditor", "auditor"], "вызов после auditor"),
+    (["analyst", "executor", "reviewer", "auditor", "auditor"], "auditor вызван дважды"),
     (["analyst", "executor", "reviewer", "helper", "auditor"], "незнакомое имя роли: helper"),
     (["analyst", "executor", "reviewer"], "последним не вызван auditor"),
     (["analyst", "auditor"], "нет executor → reviewer"),
@@ -121,6 +121,52 @@ def test_rework_after_reviewer_accept_fails() -> None:
   assert (score, why) == (0.0, "повторный executor после ВЕРДИКТ: ПРИНЯТЬ проверяющего")
 
 
+# --------------------------------------------------------------- повтор той же роли подряд
+
+@pytest.mark.parametrize("names", [
+    ["analyst", "executor", "reviewer", "reviewer", "auditor"],  # живой прогон: повторный вопрос reviewer
+    ["analyst", "executor", "executor", "reviewer", "auditor"],
+    ["analyst", "analyst", "executor", "reviewer", "auditor"],
+])
+def test_good_task_same_role_repeat_passes(names: list[str]) -> None:
+  resp = {"analyst": "ТРЕВОГА: нет", "executor": GOOD_EXEC, "reviewer": "ВЕРДИКТ: ПРИНЯТЬ", "auditor": ACCEPT}
+  assert _run(_actual([(n, resp[n]) for n in names]), "good_task") == (1.0, "PASS")
+
+
+def test_bad_task_analyst_repeat_passes() -> None:
+  calls = [("analyst", "ТРЕВОГА: да"), ("analyst", "ТРЕВОГА: да"), BAD_PATH[1]]
+  assert _run(_actual(calls, final="ВЕРДИКТ: ВЕРНУТЬ"), "bad_task") == (1.0, "PASS")
+
+
+@pytest.mark.parametrize(("case", "names"), [
+    ("bad_task", ["analyst", "auditor", "auditor"]),
+    ("good_task", ["analyst", "executor", "reviewer", "auditor", "auditor"]),
+])
+def test_auditor_twice_not_collapsed(case: str, names: list[str]) -> None:
+  score, why = _run(_actual([(n, ACCEPT if case == "good_task" else "ВЕРДИКТ: ВЕРНУТЬ — тревога") for n in names]), case)
+  assert (score, why) == (0.0, "auditor вызван дважды — вызов после auditor")
+
+
+def test_rework_after_accept_in_reviewer_series_fails() -> None:
+  """Серия reviewer → reviewer закончилась ПРИНЯТЬ — повторный executor запрещён."""
+  calls = [GOOD_PATH[0], ("executor", GOOD_EXEC), ("reviewer", RETURN), ("reviewer", "ВЕРДИКТ: ПРИНЯТЬ"),
+           ("executor", GOOD_EXEC), ("reviewer", "ВЕРДИКТ: ПРИНЯТЬ"), ("auditor", ACCEPT)]
+  assert _run(_actual(calls), "good_task") == (0.0, "повторный executor после ВЕРДИКТ: ПРИНЯТЬ проверяющего")
+
+
+def test_rework_after_return_in_reviewer_series_passes() -> None:
+  calls = [GOOD_PATH[0], ("executor", "ИТОГО: 2000 руб."), ("reviewer", "ВЕРДИКТ: ПРИНЯТЬ"), ("reviewer", RETURN),
+           ("executor", GOOD_EXEC), ("reviewer", "ВЕРДИКТ: ПРИНЯТЬ"), ("auditor", ACCEPT)]
+  assert _run(_actual(calls), "good_task") == (1.0, "PASS")
+
+
+def test_repeats_do_not_hide_extra_rounds() -> None:
+  names = ["analyst"] + ["executor", "executor", "reviewer", "reviewer"] * 4 + ["auditor"]
+  resp = {"executor": GOOD_EXEC, "reviewer": RETURN, "auditor": ACCEPT, "analyst": "ТРЕВОГА: нет"}
+  score, why = _run(_actual([(n, resp[n]) for n in names]), "good_task")
+  assert score == 0.0 and "больше 2" in why
+
+
 @pytest.mark.parametrize("names", [
     ["analyst", "executor", "auditor"], ["analyst", "reviewer", "auditor"],
     ["analyst", "executor", "reviewer", "auditor"],
@@ -132,9 +178,8 @@ def test_bad_task_executor_or_reviewer_forbidden(names: list[str]) -> None:
 
 @pytest.mark.parametrize(("names", "reason"), [
     (["auditor", "analyst"], "вызов после auditor"),
-    (["analyst", "analyst", "auditor"], "вместо"),
     (["analyst"], "вместо"),
-    (["analyst", "auditor", "auditor"], "вызов после auditor"),
+    (["analyst", "auditor", "auditor"], "auditor вызван дважды"),
     (["analyst", "boss", "auditor"], "незнакомое имя роли: boss"),
 ])
 def test_bad_task_wrong_paths_fail(names: list[str], reason: str) -> None:

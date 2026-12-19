@@ -10,7 +10,11 @@
    - ожидаемый путь с executor — analyst → (executor → reviewer) × 1..MAX_ROUNDS → auditor. Повторный круг
      executor → reviewer — доработка после `ВЕРДИКТ: ВЕРНУТЬ` проверяющего; после его `ВЕРДИКТ: ПРИНЯТЬ`
      доработки нет.
-   Лишний, повторный, переставленный вызов, вызов после auditor, незнакомое имя — FAIL.
+   Подряд идущие вызовы одной роли (reviewer → reviewer, executor → executor, analyst → analyst) считаются
+   одним вызовом: повторный вопрос той же роли — не нарушение порядка. Решение по кругу — последний
+   ответ reviewer в серии. Исключение — auditor: он вызывается ровно один раз и последним, auditor дважды
+   (в том числе подряд) — FAIL; это проверяется по исходному пути до схлопывания.
+   Лишний, переставленный вызов, вызов после auditor, незнакомое имя — FAIL.
 2. Вердикт берётся только из ответа инструмента `auditor` (последняя строка `ВЕРДИКТ: …` его последнего
    ответа), а не из итогового текста менеджера, и совпадает с ожидаемым (`final_response` случая).
    Нет ответа аудитора или строки вердикта — FAIL «вердикт не найден».
@@ -101,8 +105,31 @@ def forbidden_roles(expected: list[str]) -> set[str]:
   return set() if "executor" in expected else {"executor", "reviewer"}
 
 
+def collapse_repeats(names: list[str]) -> list[str]:
+  """Подряд идущие вызовы одной роли — один вызов: [a, e, r, r, au] → [a, e, r, au]."""
+  return [n for i, n in enumerate(names) if i == 0 or names[i - 1] != n]
+
+
+def _round_verdicts(actual: list[str], reviewer_verdicts: list[str | None]) -> list[str | None]:
+  """Вердикт каждой серии подряд идущих reviewer — последний ответ в серии."""
+  out: list[str | None] = []
+  k = 0
+  for i, name in enumerate(actual):
+    if name != "reviewer":
+      continue
+    verdict = reviewer_verdicts[k] if k < len(reviewer_verdicts) else None
+    k += 1
+    if i > 0 and actual[i - 1] == "reviewer" and out:
+      out[-1] = verdict
+    else:
+      out.append(verdict)
+  return out
+
+
 def path_problem(actual: list[str], expected: list[str], reviewer_verdicts: list[str | None] | None = None) -> str | None:
-  """Причина, по которой путь недопустим, или None. reviewer_verdicts — вердикты ответов reviewer по порядку."""
+  """Причина, по которой путь недопустим, или None. reviewer_verdicts — вердикты ответов reviewer по порядку.
+
+  Подряд идущие повторы одной роли схлопываются (кроме auditor — он строго один и последний)."""
   if not expected:
     return "нет ожидаемого пути ролей"
   if not actual:
@@ -113,8 +140,12 @@ def path_problem(actual: list[str], expected: list[str], reviewer_verdicts: list
   banned = forbidden_roles(expected) & set(actual)
   if banned:
     return f"при коротком пути вызваны запрещённые роли: {', '.join(sorted(banned))}"
+  if actual.count("auditor") > 1:
+    return "auditor вызван дважды — вызов после auditor"
   if "auditor" in actual and actual.index("auditor") != len(actual) - 1:
     return "вызов после auditor"
+  verdicts = _round_verdicts(actual, list(reviewer_verdicts or []))
+  actual = collapse_repeats(actual)
   if "executor" not in expected:
     return None if actual == expected else f"путь {' → '.join(actual)} вместо {' → '.join(expected)}"
   if expected != list(ROLES):
@@ -133,7 +164,6 @@ def path_problem(actual: list[str], expected: list[str], reviewer_verdicts: list
     return "нет executor → reviewer"
   if rounds > MAX_ROUNDS:
     return f"кругов доработки {rounds - 1}, больше {MAX_ROUNDS - 1}"
-  verdicts = list(reviewer_verdicts or [])
   for i in range(rounds - 1):  # перед повторным executor проверяющий должен был вернуть
     if i < len(verdicts) and verdicts[i] == "ПРИНЯТЬ":
       return "повторный executor после ВЕРДИКТ: ПРИНЯТЬ проверяющего"
